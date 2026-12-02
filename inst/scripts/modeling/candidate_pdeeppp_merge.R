@@ -1,5 +1,5 @@
 ## Optional stage: attach PDeepPP scores to the candidate table from the cache
-## that score_candidates.py writes (keyed by SEQUENCE, so it survives a re-run
+## that candidate_pdeeppp_score.py writes (keyed by SEQUENCE, so it survives a re-run
 ## of the pipeline at a different THRESH/TOL without re-scoring).
 ##   TASK=neuro HEAD=xgb_pm THRESH=0.5 TOL=4 Rscript candidate_pdeeppp_merge.R
 suppressMessages({library(data.table)})

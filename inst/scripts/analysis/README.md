@@ -22,6 +22,8 @@ lines of the scripts that moved; nothing else in them was.
 | `per_index_accuracy/` | class accuracy at each window position | not recorded |
 | `pepend_vs_db_model/` | peptide-end model vs the retired db-anchored model | not recorded; the peptide-end model replaced it |
 | `known_peptide_audit/` | where known peptides drop out between `knowns.rds` and the page's red rings | not recorded |
+| `pdeeppp_check/` | can PDeepPP's `neuro` head score our candidates | the model works (AUC 0.96 on its own test set) but its labels call our known peptides negative: AUC 0.21 on ours |
+| `segmentation_slide/` | one slide explaining segmentation (2026-11-17 talk): coasts as N/C termini, neuromedin U-25 | relASA does not separate pocket residues (median AUC 0.51); AlphaMissense (0.86) and conservation (0.77) do |
 
 "Not recorded" means that neither the scripts nor the notes of the time kept a
 conclusion. The outputs may still be in `~/AF2_analysis`.

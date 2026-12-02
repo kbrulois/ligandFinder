@@ -103,7 +103,7 @@ $LF_MOD/candidate_multipep.sh || { echo "STAGE 4 FAILED"; exit 1; }
 
 if [[ ${WITH_PDEEPPP:-0} == 1 ]]; then
   echo "--- stage 4b: PDeepPP neuro head (off by default; see the header)"
-  TASK=neuro ~/.virtualenvs/pdeeppp/bin/python -I $A2/pdeeppp_run/score_candidates.py \
+  TASK=neuro ~/.virtualenvs/pdeeppp/bin/python -I $LF_MOD/candidate_pdeeppp_score.py \
     && eval TASK=neuro $R $LF_MOD/candidate_pdeeppp_merge.R || echo "  stage 4b failed, continuing"
 fi
 
