@@ -100,11 +100,3 @@ get_mode <- function(x) {
   uniq_vals[which.max(tabulate(match(x, uniq_vals)))]
 }
 
-
-yo <- function(text = "something happened with some code") {
-  temp.file <- paste0(tempdir(), "/error.txt")
-  file.create(temp.file)
-  writeLines(text, con = temp.file)
-  system(paste("sendmail", "kbrulois@stanford.edu", "<", temp.file))
-  system(paste("sendmail", "5628226527@vtext.com", "<", temp.file))
-}
