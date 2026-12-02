@@ -567,7 +567,6 @@ secretome <- secretome %>%
 
 ctrl_dbw <- secretome
 
-yo()
 
 
 
@@ -704,7 +703,6 @@ message("9.2: cached known_dat/c_dat to ", nn_dat_cache)
 
 }  # end cache-rebuild branch (everything below is cheap)
 
-yo()
 
 
 gpcr_ligs <- data.table::fread(system.file("extdata/GPCRdb_known_pairings_human_plus2more_unique.csv",
