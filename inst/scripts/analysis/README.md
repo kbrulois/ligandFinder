@@ -15,6 +15,7 @@ lines of the scripts that moved; nothing else in them was.
 | `pepend_cv5_review/` | the 5-fold peptide-end model, reviewed for the 2026-10-21 talk (91 scripts) | see its README: never-seen sets, recall vs rank, window-free Shapley, normalised PR |
 | `head_ablation/` | attention head vs plain average pooling as the global head | indistinguishable over 10 seeds; pooling is smaller and steadier |
 | `cleavage_motifs/` | how much the C-terminal cleavage motif says on its own | amidation motif AP 0.59 held out; a dibasic prior is worse than none |
+| `pssm_prior/` | does a fixed peptide-end motif matrix, added to the msa arm's scores after the fact, help | no context gain; peptide sites vs the secretome help as a motif prior (rank x0.76–0.93) at the cost of more basic-site false positives |
 | `locus_pr/` | scan precision-recall when other known ends are held out | counting them as false positives understates tight candidate sets ~2.4x |
 | `scan_ranking/` | how each trunk's full scan ranks held-out ends (ROC, PR, top-N) | not recorded |
 | `channel_importance/` | which channels the trunks rely on (permutation, Shapley, xgb gain) | not recorded |
