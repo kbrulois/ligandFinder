@@ -30,7 +30,9 @@ f_cd <- file.path(A2, "lf_headcmp", sprintf("candidate_peptides_%s.csv", key))
 f_sc <- file.path(A2, "lf_headcmp", sprintf("candidate_peptides_%s_scored.csv", key))
 f_bg <- file.path(A2, "lf_headcmp", sprintf("candidate_peptides_%s_best_per_group.csv", key))
 
-sc <- fread(f_sc)
+## na.strings = "": an empty text field is NA, as in the scored table, so a text
+## column stage 6b leaves empty (known_overlap) does not come out as "" here
+sc <- fread(f_sc, na.strings = "")
 sc[fread(f_cd, select = c("peptide_id", "group_size")), on = "peptide_id", group_size := i.group_size]
 
 ## criterion -> the columns it sorts on (all descending), before the shared

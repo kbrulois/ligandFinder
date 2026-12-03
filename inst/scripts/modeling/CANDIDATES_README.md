@@ -26,7 +26,7 @@ candidates it is in -- the protein pages draw it, and `final_pages.R`'s
 | 4 | `candidate_multipep.sh` | 20 `mp_*` MultiPep classes + `mp_signalling_max` |
 | 5 | `candidate_logistic.R` | `lr_prob`, `lr_prob_oof` |
 | 6 | `candidate_xgb.R` | `xgb_score` (out of fold, grouped by gene), `xgb_nomp_score` (the same model without any MultiPep feature), `xgb_end_score` (the same on the 12 held-out end-score features alone), `label`, `curated_relation` / `uniprot_relation` (the known peptides of 8–60 aa a candidate touches; reported, never features), `mp_best_class` / `mp_best_score` (the best of peptide hormone or neuropeptide only), `*_neglog10_evalue` (−log10 of the MMseqs e-values), and the tidy `candidate_peptides_<...>_scored.csv`; features are held-out end scores, MultiPep and MMseqs hits on OTHER precursors only (see its header for the three leaks it avoids) |
-| 6b | `candidate_known_overlap.R` | into the scored table, after `uniprot_*`: `known_overlap_n` (how many known peptides share a residue with the candidate), `known_overlap_best_recip` (best shared / max(known, candidate length); 1 = same range) and `known_overlap` (all of them, best first: `name [source start-end, shared/known length]`). Any length, curated ligands and UniProt peptides (`OVERLAP_TYPES`, add `propeptide` for propeptides); reported, never a feature. On a table scored before 2026-12-03, run it and then stage 7 |
+| 6b | `candidate_known_overlap.R` | into the scored table, after `uniprot_*`: `known_overlap_group` (`exact` the candidate's range IS a known peptide's, else `gpcr` it overlaps a curated ligand, else `uniprot` it overlaps UniProt peptides only, else `none`), `known_overlap_n` (how many known peptides share a residue with the candidate), `known_overlap_best_recip` (best shared / max(known, candidate length); 1 = same range) and `known_overlap` (all of them, best first: `name [source start-end, shared/known length]`). Any length, curated ligands and UniProt peptides (`OVERLAP_TYPES`, add `propeptide` for propeptides); reported, never a feature. On a table scored before 2026-12-03, run it and then stage 7 |
 | 7 | `candidate_best_per_group.R` | `candidate_peptides_<...>_best_per_group.csv`: per group (one N es × C es pair) the best cut by `xgb_score`, `xgb_nomp_score`, `end_score_max`, `mp_best_score` (peptide hormone or neuropeptide) and `mmseqs_sim` — 1 to 5 rows, `picked_by` naming the criteria each won |
 
 `WITH_PDEEPPP=1` adds a stage 4b. It is **off by default**: on our own ground
@@ -86,7 +86,7 @@ track's right end no longer collapse to a few words per line.
   `uniprot_relation` / `uniprot_*`).
   - It can still pass a UniProt propeptide, or a cut within ±2 of a known
     peptide outside 8–60 aa (neuromedin-N, 6 aa). `& label %in% 0L` drops those
-    too. `known_overlap_n == 0` (stage 6b) is stricter: no curated ligand or
+    too. `known_overlap_group == "none"` (stage 6b) is stricter: no curated ligand or
     UniProt peptide of any length at any of its residues.
   - Tables scored before this change (2026-10-28) compared with curated ligands
     only. Their "none" let 222 UniProt peptides into the first gallery
