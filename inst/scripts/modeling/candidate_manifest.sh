@@ -59,6 +59,8 @@ stat_line() { [[ -e $1 ]] && echo "    $(basename $1)  $(stat -f '%z bytes, modi
   echo "    5  candidate_logistic.R"
   echo "    6  candidate_xgb.R  (xgb_score, xgb_nomp_score without MultiPep; label = a curated ligand or UniProt peptide on the"
   echo "       same precursor with both ends within +/-${LABEL_TOL:-2}; out-of-fold, grouped by gene)"
+  echo "    6b candidate_known_overlap.R  (known_overlap_n / _best_recip / known_overlap: every curated ligand or UniProt"
+  echo "       ${OVERLAP_TYPES:-ligand_list,peptide} range of any length sharing a residue with the candidate; reported, not a feature)"
   echo "    7  candidate_best_per_group.R  (per group, the best cut by xgb_score, xgb_nomp_score, end_score_max,"
   echo "       mp_best_score and mmseqs_sim; one row per distinct cut, picked_by names the criteria)"
   echo

@@ -36,6 +36,8 @@
 #                               (other-precursor) evidence -> xgb_score; the same
 #                               without MultiPep -> xgb_nomp_score; and the
 #                               tidy candidate_peptides_<...>_scored.csv
+#   6b candidate_known_overlap.R  every known peptide (curated or UniProt, any
+#                               length) each candidate overlaps -> known_overlap_*
 #   7 candidate_best_per_group.R  up to five cuts per group -- best by xgb,
 #                               xgb without MultiPep, end score, MultiPep, MMseqs -> _best_per_group.csv
 #
@@ -112,6 +114,9 @@ eval $R $LF_MOD/candidate_logistic.R || { echo "STAGE 5 FAILED"; exit 1; }
 
 echo "--- stage 6: the xgboost classifier and the scored table"
 eval $R $LF_MOD/candidate_xgb.R || { echo "STAGE 6 FAILED"; exit 1; }
+
+echo "--- stage 6b: every known peptide each candidate overlaps"
+eval $R $LF_MOD/candidate_known_overlap.R || { echo "STAGE 6b FAILED"; exit 1; }
 
 echo "--- stage 7: the best cuts per group"
 eval $R $LF_MOD/candidate_best_per_group.R || { echo "STAGE 7 FAILED"; exit 1; }
