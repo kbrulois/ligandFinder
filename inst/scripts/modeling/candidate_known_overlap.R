@@ -6,6 +6,14 @@
 ## Stage 6's curated_relation / uniprot_relation report ONE known per source, and
 ## only knowns of 8-60 aa. This lists ALL of them, of any length, from both
 ## sources, on the candidate's own precursor:
+##   known_overlap_group       one word for the strongest of them (Kevin, 2026-12-03),
+##                             the first that applies:
+##                               exact    the candidate's range IS a known peptide's
+##                                        (either source)
+##                               gpcr     it overlaps a curated ligand (ligand_list,
+##                                        from GPCRdb / GtoPdb)
+##                               uniprot  it overlaps UniProt peptides only
+##                               none     it overlaps no known peptide
 ##   known_overlap_n           how many known peptides share at least one residue
 ##                             with the candidate (a range in both sources counts once)
 ##   known_overlap_best_recip  the best reciprocal overlap, shared residues /
@@ -67,7 +75,7 @@ kn <- kn[, .(kname = kname[1], src = paste(unique(src), collapse = "+")), by = .
 ## na.strings = "": stage 6 writes NA as an empty field; read as "", fwrite would
 ## write it back quoted, and the rest of the table would not stay byte for byte
 sc <- fread(f_sc, na.strings = "")
-new <- c("known_overlap_n", "known_overlap_best_recip", "known_overlap")
+new <- c("known_overlap_group", "known_overlap_n", "known_overlap_best_recip", "known_overlap")
 if (length(intersect(names(sc), new))) sc[, (intersect(names(sc), new)) := NULL]
 sc[, row_ := .I]
 j <- kn[sc[, .(row_, accession, start, end, length)], on = "accession", allow.cartesian = TRUE,
@@ -75,11 +83,14 @@ j <- kn[sc[, .(row_, accession, start, end, length)], on = "accession", allow.ca
 j[, `:=`(shared = pmin(end, kend) - pmax(start, kstart) + 1L, klen = kend - kstart + 1L)]
 j[, recip := shared / pmax(klen, length)]
 setorder(j, row_, -recip, -shared, kstart)
-s <- j[, .(known_overlap_n = .N, known_overlap_best_recip = round(recip[1], 3),
+s <- j[, .(known_overlap_group = if (any(kstart == start & kend == end)) "exact"
+                                  else if (any(grepl("curated", src, fixed = TRUE))) "gpcr" else "uniprot",
+           known_overlap_n = .N, known_overlap_best_recip = round(recip[1], 3),
            known_overlap = paste(sprintf("%s [%s %d-%d, %d/%d]", kname, src, kstart, kend, shared, klen),
                                  collapse = "; ")), by = row_]
-sc[, `:=`(known_overlap_n = 0L, known_overlap_best_recip = 0, known_overlap = NA_character_)]
-sc[s, on = "row_", `:=`(known_overlap_n = i.known_overlap_n,
+sc[, `:=`(known_overlap_group = "none", known_overlap_n = 0L, known_overlap_best_recip = 0,
+          known_overlap = NA_character_)]
+sc[s, on = "row_", `:=`(known_overlap_group = i.known_overlap_group, known_overlap_n = i.known_overlap_n,
                         known_overlap_best_recip = i.known_overlap_best_recip,
                         known_overlap = i.known_overlap)]
 sc[, row_ := NULL]
@@ -95,6 +106,9 @@ cat(sprintf("%s of %s candidates overlap at least one (%s exactly); %s overlap s
             format(sc[known_overlap_n > 0, .N], big.mark = ","), format(nrow(sc), big.mark = ","),
             format(sc[known_overlap_best_recip == 1, .N], big.mark = ","),
             format(sc[known_overlap_n > 1, .N], big.mark = ",")))
+cat("known_overlap_group:\n")
+print(sc[, .(candidates = .N, precursors = uniqueN(accession)), keyby = .(known_overlap_group = factor(
+  known_overlap_group, c("exact", "gpcr", "uniprot", "none")))], row.names = FALSE)
 if ("curated_relation" %in% names(sc))
   cat(sprintf("curated_relation \"none\" (no known of 8-60 aa) but overlapping a known of another length: %s\n",
               format(sc[curated_relation == "none" & known_overlap_n > 0, .N], big.mark = ",")))
