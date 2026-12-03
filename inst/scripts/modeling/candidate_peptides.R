@@ -119,11 +119,13 @@ fan <- function(cen, b, s) {
   g[, pos := centre + rep(-TOL:TOL, times = nrow(cen))]
   stopifnot(all(abs(g$pos - g$centre) <= TOL))
   sc <- data.table(accession = b$accession, anchor = b$anchor, score = s, motif = b$motif)
-  ## under ARMS_MAX, each arm's own score at the cut rides along (sc_<arm>)
+  ## under ARMS_MAX, each arm's own score at the cut rides along (sc_<arm>).
+  ## With one arm there are none, and paste0("i.", character(0)) is "i.", not
+  ## character(0), hence recycle0 (single-arm runs failed here until 2026-12-03)
   ac <- grep("^sc_", names(b), value = TRUE)
   for (a in ac) set(sc, j = a, value = b[[a]])
   g[sc, on = .(accession, pos = anchor), c("score", "motif_end", ac) :=
-      mget(c("i.score", "i.motif", paste0("i.", ac)))]
+      mget(c("i.score", "i.motif", paste0("i.", ac, recycle0 = TRUE)))]
   g[sc, on = .(accession, centre = anchor), motif_centre := i.motif]
   g[!is.na(score)]                       # a position off the mature range has none
 }
