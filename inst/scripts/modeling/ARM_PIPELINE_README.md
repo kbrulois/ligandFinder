@@ -67,6 +67,7 @@ Stages take a number **or** a name:
 | 2b | `groups` | an `INPUT_SFX` arm's own window groups **+ the row check**; other arms skip it | skipped per npz |
 | 3 | `scans` | full-proteome scans, 10 of them | skipped per npz |
 | 4 | `tracks` | assemble the tracks rds | skipped if it exists |
+| 4b | `endtable` | one row per scanned END: score, cleavage motif, EEC expression | skipped if it exists |
 | 5 | `eval` | segment confusion/ROC, by motif, anchor ranking metrics | always re-runs |
 | 6 | `plots` | threshold scan, motif table, metrics | always re-runs |
 | 7 | `pages` | per-gene scans, known-peptide pages, gallery index | skipped per page |
@@ -74,6 +75,31 @@ Stages take a number **or** a name:
 
 Stages 5, 6 and 8 are cheap and always re-run, which is what you want when only
 `THRESH` or `TOL` changed.
+
+### Stage 4b: the end table
+
+`arm_end_table.R` writes `~/AF2_analysis/lf_pepend_end_table_<arm>.csv` (and
+`.csv.gz`, and a `_peaks.csv` of the local maxima) — **one row per scanned
+anchor**, both termini, 2,980,852 positions over 5,616 precursors each. It is
+the current replacement for `lf_pepend_scan_windows_<term>.csv`, which came from
+the retired 20-seed window ensemble (`10_8b` + `10_9d`, 2026-09-28).
+
+Two things it does that a later join would have to redo by hand:
+
+- **Every end type carries its motif**, from `lf_pepend_motif_vec` — the rule the
+  knowns are labelled with — not only the dibasic anchors: C ends are
+  `terminus` / `dibasic` / `G + dibasic` / `monobasic` / `other`, N ends the same
+  without `G + dibasic`. **`G + dibasic` is the amidation signal.** `motif4`
+  folds it into `dibasic`, as the old table's column of that name did; `motif`
+  keeps all five. These are the codebase's identifiers, so they are not renamed.
+- **The EEC (HPA single-cell enteroendocrine) block is attached here**, in the
+  same pass. It is per gene, so it lands on every row of that gene; the join is
+  on gene symbol, for the reason `R/eec_expression.R` sets out.
+
+`is_peak` / `rank_peak` collapse each run of near-identical windows to its local
+maximum (nothing higher within ±5 residues), the rule `10_8b` used. `rank_all`
+and `rank_peak` are **within a terminus** — an N end and a C end are not on one
+scale. `END_TABLE_FORCE=1` rebuilds an existing table.
 
 ## To add an arm
 

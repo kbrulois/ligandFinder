@@ -113,6 +113,12 @@ Scripts find each other through `lf_paths`, never through their own directory.
   - **Records of the ESM-C arm:** `esmonly36*_driver.sh`, `ESMONLY36_README.md`.
 - **Scans:** the 10_8b scan, `arm_gene_scans.sh` (per-gene scans for pages),
   `score_anchors.py` and `own_scan_npz.py`.
+- **The end table (stage 4b):** `arm_end_table.R` turns an arm's tracks into one
+  row per scanned END -- its all-50 score, its cleavage motif (dibasic,
+  `G + dibasic` = amidation, monobasic, terminus, other) and the EEC expression
+  block -- as `~/AF2_analysis/lf_pepend_end_table_<arm>.csv(.gz)` plus a
+  `_peaks.csv` of the local maxima. It replaces the retired per-seed
+  `10_9d_pepend_scan_csv.R` / `10_9c_pepend_add_eec.R` pair.
 - **Candidate peptides (stage 6):** `candidate_pipeline.sh` drives the
   `candidate_*` scripts (MMseqs2, MultiPep, xgboost classifier, selection);
   `CANDIDATES_README.md`.
