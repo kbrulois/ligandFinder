@@ -39,6 +39,8 @@
 #   2b groups   INPUT_SFX arms: own window groups + ROW CHECK (skipped per npz)
 #   3 scans     full-proteome scans, 10 of them           (skipped per npz)
 #   4 tracks    assemble the tracks rds                   (skipped if it exists)
+#   4b endtable every scanned end, with its motif class and the EEC
+#               expression block                         (skipped if it exists)
 #   5 eval      segment confusion/ROC, motif, anchor metrics  (always re-runs)
 #   6 plots     threshold scan, motif table, metrics, and the comparison
 #               figures against CMP_ARMS                   (always re-runs)
@@ -180,6 +182,21 @@ fi
 if run 4 tracks; then
   say "stage 4: assembling the tracks rds"
   eval TAG=$TAG $R $LF_MOD/tracks_esmonly36.R || { say "STAGE 4 FAILED"; exit 1; }
+fi
+
+# ---- 4b. end table ---------------------------------------------------------
+# One row per scanned anchor: the arm's all-50 score, the cleavage motif of
+# EVERY end (dibasic / G + dibasic / monobasic / terminus / other) and the EEC
+# expression block, which is attached HERE rather than by a later join.
+if run 4b endtable; then
+  ET=$A2/lf_pepend_end_table_$ARM.csv
+  if [[ -s $ET && -z ${END_TABLE_FORCE:-} ]]; then
+    say "stage 4b: $(basename $ET) exists, skipping (END_TABLE_FORCE=1 to rebuild)"
+  else
+    say "stage 4b: end table with motif classes and EEC expression"
+    eval $R $LF_MOD/arm_end_table.R --arm $ARM > $LF_RUN/pipe_endtable_$ARM.log 2>&1 \
+      || { say "  arm_end_table FAILED, see pipe_endtable_$ARM.log"; }
+  fi
 fi
 
 # ---- 5. evaluation ---------------------------------------------------------
