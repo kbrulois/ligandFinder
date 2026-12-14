@@ -23,7 +23,7 @@ or change what a folder holds.** The rules are in `CLAUDE.md`.
 | path | what |
 |---|---|
 | `R/` | package functions. R ignores subfolders here, so it stays flat; group by file-name prefix (next section) |
-| `inst/python/` | the Python library: `lf_dcnn` (the CNN), `lf_winxgb` (xgboost window head, full scans), `lf_resid` (window-free per-residue models), `lf_plm` (protein language model embeddings, a residue-db channel), `tests/` |
+| `inst/python/` | the Python library: `lf_dcnn` (the CNN), `lf_winxgb` (xgboost window head, full scans, per-residue class pooling), `lf_resid` (window-free per-residue models), `lf_plm` (protein language model embeddings, a residue-db channel), `tests/` |
 | `inst/scripts/` | every script, by kind (below) |
 | `inst/templates/` | HTML templates the page and index scripts fill |
 | `inst/extdata/` | small versioned reference tables: known ligands and pairings, GPCR lists, cell-type and location tables |
@@ -119,6 +119,17 @@ Scripts find each other through `lf_paths`, never through their own directory.
   block -- as `~/AF2_analysis/lf_pepend_end_table_<arm>.csv(.gz)` plus a
   `_peaks.csv` of the local maxima. It replaces the retired per-seed
   `10_9d_pepend_scan_csv.R` / `10_9c_pepend_add_eec.R` pair.
+- **The residue table (stage 4c, opt-in: `STAGES=restable`):** one row per
+  precursor RESIDUE, all 3,056,424 of them, a few hundred columns.
+  - `residue_classes_arm.sh` runs `lf_winxgb.residue_classes` per terminus. It
+    pools the arm's all-50 per-index class probabilities over every covering
+    window, the page's class tracks for the whole proteome, into
+    `lf_pepend_residue_classes_<T>_<arm>.npz`.
+  - `arm_residue_table.R` joins those, the per-fold window scores (tracks rds),
+    the binary residue models (`lf_resid_preds_v2.npz`), the motif and known
+    ends, and the residue db (`secretome_aa`, placed by `lf_af_to_uniprot`).
+    It writes `~/AF2_analysis/lf_pepend_residue_table_<arm>.csv.gz` and a
+    `_columns.csv` beside it.
 - **Candidate peptides (stage 6):** `candidate_pipeline.sh` drives the
   `candidate_*` scripts (MMseqs2, MultiPep, xgboost classifier, selection);
   `CANDIDATES_README.md`.
@@ -174,6 +185,7 @@ reference tables go in `inst/extdata/` or `data/`.
 | output | where |
 |---|---|
 | fold inputs, trunks, members, scans, tracks | `~/AF2_analysis/lf_pepend_*`, `lf_winxgb_scan_*.npz`, `lf_pepend_cv5_tracks_*.rds` |
+| per-end and per-residue tables of an arm | `~/AF2_analysis/lf_pepend_end_table_<arm>.csv(.gz)`, `lf_pepend_residue_classes_<T>_<arm>.npz`, `lf_pepend_residue_table_<arm>.csv.gz` |
 | evaluation tables | `~/AF2_analysis/lf_headcmp/` (shared: `final_metrics.csv` is keyed by arm) |
 | figures | `~/AF2_analysis/lf_viz_<date>/` |
 | protein pages and galleries | `~/AF2_analysis/pepend_pages_*` |

@@ -47,6 +47,28 @@ map_table <- function(seq1 = paste(to_map[["AA"]], collapse = ""),
 }
 
 
+#' AlphaFold-model residue index -> UniProt position, for one precursor
+#'
+#' secretome_aa's `index` is inherited from the DSSP table
+#' (9_expand_by_residue.R leaves out ref_index), so it counts in the AlphaFold
+#' MODEL's sequence. Where the model was built on another sequence (an older
+#' UniProt version: AGT's model has 9 more N-terminal residues; an isoform:
+#' VEGFA's covers 232 of 395) that is not the UniProt position. This maps it
+#' back with the SAME map_table() call the build made (Kevin, 2026-11-12, the
+#' residue-feature join; 10_7_pepend_windows.R and arm_residue_table.R).
+#'
+#' Needs dplyr and tibble attached (map_table uses them unqualified).
+#' @return integer vector over the model's residues: the UniProt position of
+#'   model residue i, NA where none aligns
+#' @keywords internal
+lf_af_to_uniprot <- function(dssp_seq, uni_seq) {
+  mp <- map_table(seq1 = dssp_seq, seq2 = uni_seq,
+                  to_map = tibble(AA = strsplit(dssp_seq, "")[[1]], af = seq_len(nchar(dssp_seq))))$ms
+  out <- rep(NA_integer_, nchar(dssp_seq)); ok <- !is.na(mp$af); out[mp$af[ok]] <- which(ok)
+  out
+}
+
+
 map_AA_sequence_to_uniprot <- function(x,
                                        species = "human",
                                        jar_path = "~/programs/PeptideMatchCMD_1.1.jar",

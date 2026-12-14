@@ -68,6 +68,7 @@ Stages take a number **or** a name:
 | 3 | `scans` | full-proteome scans, 10 of them | skipped per npz |
 | 4 | `tracks` | assemble the tracks rds | skipped if it exists |
 | 4b | `endtable` | one row per scanned END: score, cleavage motif, EEC expression | skipped if it exists |
+| 4c | `restable` | one row per RESIDUE: per-fold window scores, pooled class probabilities, binary residue models, residue db. **Not in `all`**; name it | skipped if it exists |
 | 5 | `eval` | segment confusion/ROC, by motif, anchor ranking metrics | always re-runs |
 | 6 | `plots` | threshold scan, motif table, metrics | always re-runs |
 | 7 | `pages` | per-gene scans, known-peptide pages, gallery index | skipped per page |
@@ -100,6 +101,39 @@ Two things it does that a later join would have to redo by hand:
 maximum (nothing higher within ±5 residues), the rule `10_8b` used. `rank_all`
 and `rank_peak` are **within a terminus** — an N end and a C end are not on one
 scale. `END_TABLE_FORCE=1` rebuilds an existing table.
+
+### Stage 4c: the residue table (opt-in)
+
+`STAGES=restable` writes `~/AF2_analysis/lf_pepend_residue_table_<arm>.csv.gz`,
+**one row per precursor residue**, all 3,056,424 of the 5,616 precursors
+(signal peptides included), with a `_columns.csv` listing every column and how
+many rows carry it. The column blocks are documented at the top of
+`arm_residue_table.R`:
+
+- `<T>_win_<cnn|xgb_pm>_f1..f5`, `_all50`, `_sd_fold`: the tracks rds, the
+  window anchored on the residue;
+- `<T>_cls_<class>`, `_sd`, `<T>_cls_n_win`: the page's class-probability
+  track, the all-50 surface pooled over every window covering the residue;
+- `bin_<target>_<xgb|mlp>`, `label_<target>`: the window-free residue models;
+- `<T>_motif`, `<T>_known_peps`, `<T>_cv_fold`; the arm's own `plm_*`
+  channels, without the AA one-hot;
+- the residue db (`secretome_aa`), placed at the UniProt position, without its
+  one-hot, lag/lead, `_s6` and retired-model columns. The AlphaMissense
+  substitution scores are renamed `afm_<letter>`. Past residue 1400 of the
+  giant precursors, or outside an AlphaFold model of another isoform, the db
+  rows have no AlphaFold index; for the 75 precursors whose rows spell UniProt
+  from residue 1 (MUC16, APOB, VEGFA, ...) they are placed by row order, with
+  `db_index` NA. Three of these have no AlphaFold sequence to map their index
+  by, so all their rows go by row order. The other 50 skip TM / intracellular
+  residues, so those rows stay out (`in_db` FALSE).
+
+The class probabilities need a pass of their own, `residue_classes_arm.sh`. It
+takes ~30 min per terminus, both termini in parallel, and writes
+`lf_pepend_residue_classes_<T>_<arm>.npz`. Its window score is checked against
+the tracks' `cnn__all50` before anything is written, and its pooling was checked
+against the page's `lf_track_pool_residues` to 3e-8. That pass and the slow load
+of the residue db (~16 GB of RAM) are why `all` leaves the stage out.
+`RES_TABLE_FORCE=1` rebuilds the table; `RC_FORCE=1` redoes the class npz.
 
 ## To add an arm
 

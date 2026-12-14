@@ -258,13 +258,8 @@ if (file.exists(feat_cache) && !"--rebuild-features" %in% .args) {
   remap <- if (legacy_index) character(0) else
     names(dssp_seq)[!is.na(dssp_seq) & nzchar(dssp_seq) & !is.na(uni_seq) & dssp_seq != uni_seq]
   if (length(remap)) source(file.path(ROOT, "R", "residue_mapping.R"))
-  af_to_uni <- setNames(lapply(remap, function(acc) {
-    d <- dssp_seq[[acc]]
-    mp <- map_table(seq1 = d, seq2 = uni_seq[[acc]],
-                    to_map = tibble(AA = strsplit(d, "")[[1]], af = seq_len(nchar(d))))$ms
-    out <- rep(NA_integer_, nchar(d)); ok <- !is.na(mp$af); out[mp$af[ok]] <- which(ok)
-    out
-  }), remap)
+  af_to_uni <- setNames(lapply(remap, function(acc) lf_af_to_uniprot(dssp_seq[[acc]], uni_seq[[acc]])),
+                        remap)
   message(sprintf("DSSP index -> UniProt position: %d precursors whose AlphaFold sequence differs%s",
                   length(remap), if (legacy_index) " (--legacy-dssp-index: not remapped)" else ""))
   for (cn in scale_cols)

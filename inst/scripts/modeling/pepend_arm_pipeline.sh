@@ -41,7 +41,11 @@
 #   4 tracks    assemble the tracks rds                   (skipped if it exists)
 #   4b endtable every scanned end, with its motif class and the EEC
 #               expression block                         (skipped if it exists)
-#   5 eval      segment confusion/ROC, motif, anchor metrics  (always re-runs)
+#   4c restable every RESIDUE: per-fold window scores, the page's pooled class
+#               probabilities, the binary residue models and the residue db,
+#               one CSV. ~1 h and a multi-GB file, so NOT part of "all":
+#               name it, STAGES=restable                  (skipped if it exists)
+#   5 eval     segment confusion/ROC, motif, anchor metrics  (always re-runs)
 #   6 plots     threshold scan, motif table, metrics, and the comparison
 #               figures against CMP_ARMS                   (always re-runs)
 #   7 pages     per-gene scans, known-peptide pages, gallery (skipped per page)
@@ -196,6 +200,25 @@ if run 4b endtable; then
     say "stage 4b: end table with motif classes and EEC expression"
     eval $R $LF_MOD/arm_end_table.R --arm $ARM > $LF_RUN/pipe_endtable_$ARM.log 2>&1 \
       || { say "  arm_end_table FAILED, see pipe_endtable_$ARM.log"; }
+  fi
+fi
+
+# ---- 4c. residue table (opt-in) --------------------------------------------
+# One row per precursor residue (3,056,424): the arm's window scores per fold,
+# its all-50 class probabilities pooled over every covering window (the page's
+# class tracks, for the whole proteome), the binary residue models and the
+# residue db. The class pass scores 50 members x 3M windows per terminus, ~30
+# min each, so "all" leaves it out.
+if [[ $STAGES != all ]] && run 4c restable; then
+  RT=$A2/lf_pepend_residue_table_$ARM.csv.gz
+  if [[ -s $RT && -z ${RES_TABLE_FORCE:-} ]]; then
+    say "stage 4c: $(basename $RT) exists, skipping (RES_TABLE_FORCE=1 to rebuild)"
+  else
+    say "stage 4c: per-residue class probabilities (both termini), then the residue table"
+    $LF_MOD/residue_classes_arm.sh > $LF_RUN/pipe_resclasses_$ARM.log 2>&1 \
+      || { say "STAGE 4c FAILED in residue_classes_arm.sh, see pipe_resclasses_$ARM.log"; exit 1; }
+    eval $R $LF_MOD/arm_residue_table.R --arm $ARM > $LF_RUN/pipe_restable_$ARM.log 2>&1 \
+      || { say "  arm_residue_table FAILED, see pipe_restable_$ARM.log"; }
   fi
 fi
 
